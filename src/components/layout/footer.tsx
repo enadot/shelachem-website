@@ -153,23 +153,27 @@ export async function Footer() {
         </div>
 
         {/* 3 — legal */}
-        {/* pb-24 במובייל — שלא ייבלע מתחת לבר ה-CTA הקבוע */}
-        <div className="flex flex-col gap-3 pb-24 pt-6 text-[13.5px] text-ink-muted md:flex-row md:items-center md:justify-between md:pb-6">
-          <span>
-            © {year} {site.legalName}
-          </span>
-          <span className="flex flex-wrap items-center gap-x-6">
-            <Link href="/privacy" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
-              מדיניות פרטיות
-            </Link>
-            <Link href="/accessibility" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
-              הצהרת נגישות
-            </Link>
-            <Link href="/faq" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
-              שאלות ותשובות
-            </Link>
-            <CookieSettingsLink className="inline-flex min-h-11 cursor-pointer items-center border-none bg-transparent p-0 text-[13.5px] text-ink-muted hover:text-ink" />
-          </span>
+        {/* pb-24 במובייל — שלא ייבלע מתחת לבר ה-CTA הקבוע.
+            «השירות אינו משפטי» יושב מעל שורת הזכויות, בכל עמוד ציבורי. */}
+        <div className="flex flex-col gap-3 pb-24 pt-6 text-[13.5px] md:pb-6">
+          <p className="m-0 text-[13.5px] font-bold leading-relaxed text-ink">השירות אינו משפטי</p>
+          <div className="flex flex-col gap-3 text-ink-muted md:flex-row md:items-center md:justify-between">
+            <span>
+              © {year} {site.legalName}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-6">
+              <Link href="/privacy" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
+                מדיניות פרטיות
+              </Link>
+              <Link href="/accessibility" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
+                הצהרת נגישות
+              </Link>
+              <Link href="/faq" className="inline-flex min-h-11 items-center text-ink-muted no-underline hover:text-ink">
+                שאלות ותשובות
+              </Link>
+              <CookieSettingsLink className="inline-flex min-h-11 cursor-pointer items-center border-none bg-transparent p-0 text-[13.5px] text-ink-muted hover:text-ink" />
+            </span>
+          </div>
         </div>
       </div>
     </footer>
