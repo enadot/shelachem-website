@@ -30,7 +30,7 @@ export function CustomerLetterGallery() {
             >
               <Image
                 src={item.src}
-                alt={`מכתב תודה ${index + 1}`}
+                alt={item.alt ?? `מכתב תודה ${index + 1}`}
                 width={item.width}
                 height={item.height}
                 className="h-auto w-full"
@@ -48,7 +48,7 @@ export function CustomerLetterGallery() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#040828]/80 p-3 md:p-8"
           role="dialog"
           aria-modal="true"
-          aria-label={`מכתב תודה ${open + 1}`}
+          aria-label={letter.alt ?? `מכתב תודה ${open + 1}`}
         >
           <button
             type="button"
@@ -58,7 +58,7 @@ export function CustomerLetterGallery() {
           />
           <Image
             src={letter.src}
-            alt={`מכתב תודה ${open + 1}`}
+            alt={letter.alt ?? `מכתב תודה ${open + 1}`}
             width={letter.width}
             height={letter.height}
             unoptimized

@@ -11,7 +11,8 @@ describe("story paragraph", () => {
 
   it("uses Yael's wording and the corrected duplicate", () => {
     const flat = about.replace(/\s+/g, " ");
-    assert.match(flat, /מאחורי כל תיק עומד: פיקוח של צוות רפואי וצוות מקצועי מומחה\./);
+    assert.match(flat, /מאחורי כל תיק עומד: פיקוח רפואי וצוות מקצועי מומחה\./);
+    assert.doesNotMatch(flat, /פיקוח של צוות רפואי/);
     assert.match(flat, /הצוות שלנו מכיר ומנוסה בתהליכים, מכירים את הוועדות מבפנים/);
     assert.match(flat, /הסיוע שלנו הוא בתחומים: מס הכנסה, ביטוח לאומי וחברות הביטוח\./);
     assert.match(flat, /אנו לא גובים שקל עד שאתם מקבלים את התוצאה\./);
@@ -52,12 +53,53 @@ describe("general disability benefits", () => {
 });
 
 describe("customer letters", () => {
-  it("lists only the 17 files copied from the public legacy gallery", () => {
-    assert.equal(customerLetters.length, 17);
+  it("keeps the legacy gallery and appends the later letters", () => {
+    assert.equal(customerLetters.length, 20);
+    assert.deepEqual(
+      customerLetters.slice(0, 17).map((letter) => letter.src),
+      [
+        "/images/customers/01-screen-110624.png",
+        "/images/customers/02-screen-110604.png",
+        "/images/customers/03-screen-110647.png",
+        "/images/customers/04-screen-110657.png",
+        "/images/customers/05-thanks-11.png",
+        "/images/customers/06-thanks-10.png",
+        "/images/customers/07-thanks-7.png",
+        "/images/customers/08-thanks-6.png",
+        "/images/customers/09-thanks-5.png",
+        "/images/customers/10-thanks-4.png",
+        "/images/customers/11-thanks-3.png",
+        "/images/customers/12-thanks-2.png",
+        "/images/customers/13-thanks-1.png",
+        "/images/customers/14-screen-111736.png",
+        "/images/customers/15-thanks-blurred.png",
+        "/images/customers/16-thanks-customer.png",
+        "/images/customers/17-thanks-2026-06-15.jpeg",
+      ],
+    );
+    const added = customerLetters.slice(17);
+    assert.deepEqual(
+      added.map((letter) => letter.src),
+      [
+        "/images/customers/18-thanks-handwritten.webp",
+        "/images/customers/19-thanks-email.webp",
+        "/images/customers/20-thanks-whatsapp.webp",
+      ],
+    );
     for (const letter of customerLetters) {
       assert.match(letter.src, /^\/images\/customers\//);
       assert.ok(letter.width > 0 && letter.height > 0);
     }
+    for (const letter of added) {
+      assert.match(letter.src, /\.webp$/);
+      assert.match(letter.alt ?? "", /תודה/);
+      assert.doesNotMatch(letter.alt ?? "", /@|\d{7,}/);
+    }
+  });
+
+  it("states in the footer that the service is not legal", () => {
+    const footer = read("../components/layout/footer.tsx");
+    assert.match(footer, />השירות אינו משפטי</);
   });
 
   it("links the letters from the header, mobile menu, and homepage", () => {
