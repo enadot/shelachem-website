@@ -16,6 +16,8 @@ const valid = {
   phone: "054-123-4567",
   email: "",
   source_page: "home-final-cta",
+  bituach_leumi_stage: "עוד לא הגשתי",
+  claim_type: "נכות כללית",
   marketing_consent: false,
   company: "",
 };
@@ -56,6 +58,8 @@ describe("parseLeadBody", () => {
     if (!parsed.ok) return;
     assert.equal(parsed.lead.phone, "0541234567");
     assert.equal(parsed.lead.email, null);
+    assert.equal(parsed.lead.bituach_leumi_stage, "עוד לא הגשתי");
+    assert.equal(parsed.lead.claim_type, "נכות כללית");
     assert.equal(parsed.lead.marketing_consent, false);
     assert.deepEqual(parsed.lead.attribution?.last, { params: { utm_source: "google" } });
   });
@@ -94,6 +98,24 @@ describe("parseLeadBody", () => {
       "form",
     );
     assert.equal(parsed.ok, true);
+  });
+
+  it("requires the two qualifying answers and rejects a value outside the list", () => {
+    const missing = parseLeadBody({ ...valid, bituach_leumi_stage: "", claim_type: "" }, "json");
+    assert.equal(missing.ok, false);
+    if (missing.ok) return;
+    assert.match(missing.error, /ביטוח לאומי/);
+
+    const omitted = parseLeadBody(
+      { full_name: valid.full_name, phone: valid.phone, claim_type: valid.claim_type },
+      "json",
+    );
+    assert.equal(omitted.ok, false);
+
+    const unknown = parseLeadBody({ ...valid, claim_type: "פנסיה" }, "json");
+    assert.equal(unknown.ok, false);
+    if (unknown.ok) return;
+    assert.match(unknown.error, /סוג תביעה/);
   });
 
   it("rejects a bad phone and a filled honeypot without a lead", () => {
@@ -176,6 +198,8 @@ describe("handleLeadPost", () => {
         phone: "054-1234567",
         data_consent: "on",
         source_page: "home-form-fallback",
+        bituach_leumi_stage: "הגשתי ומחכה לוועדה",
+        claim_type: "תאונת עבודה",
         company: "",
       }),
       { save },
@@ -183,6 +207,8 @@ describe("handleLeadPost", () => {
     assert.equal(ok.status, 303);
     assert.equal(new URL(ok.headers.get("location")!, "https://www.shelachem.net").pathname, "/lead-received");
     assert.equal(saved.length, 1);
+    assert.equal((saved[0] as { bituach_leumi_stage?: string }).bituach_leumi_stage, "הגשתי ומחכה לוועדה");
+    assert.equal((saved[0] as { claim_type?: string }).claim_type, "תאונת עבודה");
   });
 
   it("does not save a cross-site post", async () => {
@@ -238,6 +264,12 @@ describe("source guards", () => {
     assert.match(form, /leadResponseAccepted/);
     assert.match(form, /runLeadTracking/);
     assert.doesNotMatch(form, /leads\.baram\.digital/);
+    assert.match(form, /bituach_leumi_stage/);
+    assert.match(form, /claim_type/);
+    assert.match(form, /BITUACH_LEUMI_STAGES/);
+    assert.match(form, /CLAIM_TYPES/);
+    assert.match(form, /BITUACH_LEUMI_STAGE_QUESTION/);
+    assert.doesNotMatch(form, /חברה פרטית/);
   });
 
   it("does not preload the Google tag in the document head", () => {

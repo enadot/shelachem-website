@@ -1,6 +1,6 @@
 import { requireSession } from "@/lib/admin/session";
 import { searchLeads, type BaramLead } from "@/lib/baram-api";
-import { formOf, searchFrom, sourceOf, topicOf } from "@/lib/admin/leads";
+import { bituachLeumiStageOf, claimTypeOf, formOf, searchFrom, sourceOf, topicOf } from "@/lib/admin/leads";
 import { formatDate } from "@/lib/admin/format";
 import { errorMessage } from "@/lib/admin/globals";
 
@@ -37,6 +37,7 @@ export async function GET(request: Request) {
   const header = [
     "מזהה", "תאריך", "שם", "טלפון", "דוא״ל", "נושא", "טופס", "ערוץ", "משוב", "מקור",
     "utm_source", "utm_medium", "utm_campaign", "gclid", "fbclid", "דיוור שיווקי",
+    "איפה אתם עומדים מול ביטוח לאומי", "סוג התביעה",
   ];
   const rows = leads.map((l) => [
     l.id,
@@ -55,6 +56,8 @@ export async function GET(request: Request) {
     l.gclid ?? "",
     l.fbclid ?? "",
     l.marketingConsent ? "כן" : "לא",
+    bituachLeumiStageOf(l) ?? "",
+    claimTypeOf(l) ?? "",
   ]);
 
   // ציטוט כל תא; תא שמתחיל ב-=+-@ מקבל גרש — מונע הזרקת נוסחאות באקסל.

@@ -15,7 +15,16 @@ import {
 } from "lucide-react";
 import { requireSession } from "@/lib/admin/session";
 import { BaramError, baramLeadUrl, clientSetup, getLead, type BaramTimelineEvent } from "@/lib/baram-api";
-import { SYSTEM_STATUS, activeFeedbacks, formOf, sourceOf, topicOf } from "@/lib/admin/leads";
+import {
+  SYSTEM_STATUS,
+  activeFeedbacks,
+  bituachLeumiStageOf,
+  claimTypeOf,
+  formOf,
+  sourceOf,
+  topicOf,
+} from "@/lib/admin/leads";
+import { BITUACH_LEUMI_STAGE_LABEL, CLAIM_TYPE_LABEL } from "@/lib/lead-qualifying";
 import { formatDate } from "@/lib/admin/format";
 import { errorMessage } from "@/lib/admin/globals";
 import { Badge, Panel, initials } from "@/components/admin/ui";
@@ -43,7 +52,13 @@ const EVENTS: Record<string, { label: string; icon: typeof Phone }> = {
   conversion: { label: "המרה", icon: MousePointerClick },
 };
 
-const UNMAPPED_LABELS: Record<string, string> = { topic: "נושא", form: "טופס", event_id: "מזהה אירוע" };
+const UNMAPPED_LABELS: Record<string, string> = {
+  topic: "נושא",
+  form: "טופס",
+  event_id: "מזהה אירוע",
+  bituach_leumi_stage: BITUACH_LEUMI_STAGE_LABEL,
+  claim_type: CLAIM_TYPE_LABEL,
+};
 
 function EventBody({ e, feedbackName }: { e: BaramTimelineEvent; feedbackName: (id: unknown) => string }) {
   const d = e.data ?? {};
@@ -120,9 +135,11 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
     { label: "הגיע מ", value: lead.referrer },
   ].filter((r) => r.value);
   // ההערות שהאתר עצמו שולח (נושא/טופס) כבר מוצגות בפרטים.
+  const stage = bituachLeumiStageOf(lead);
+  const claimType = claimTypeOf(lead);
   const extraNotes = lead.notes
     ?.split("\n")
-    .filter((l) => !/^(נושא|טופס):/.test(l))
+    .filter((l) => !/^(נושא|טופס|איפה אתם עומדים מול ביטוח לאומי|סוג התביעה):/.test(l))
     .join("\n")
     .trim();
 
@@ -209,6 +226,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
                 )}
               </Detail>
               <Detail label="נושא">{topic || "—"}</Detail>
+              <Detail label={BITUACH_LEUMI_STAGE_LABEL}>{stage || "—"}</Detail>
+              <Detail label={CLAIM_TYPE_LABEL}>{claimType || "—"}</Detail>
               <Detail label="טופס">{form || "—"}</Detail>
               <Detail label="ערוץ">{lead.channel?.name ?? "—"}</Detail>
               <Detail label="התקבל">

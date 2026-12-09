@@ -1,5 +1,6 @@
 import "server-only";
 import { site } from "@/lib/config";
+import { leadNotes, qualifyingFields, type QualifyingAnswers } from "@/lib/lead-qualifying";
 
 /**
  * העברת לידים ל-BARAM Leads (מערכת ניהול הלידים של המשרד).
@@ -39,7 +40,7 @@ interface Touch {
   referrer?: string;
 }
 
-export interface ForwardableLead {
+export interface ForwardableLead extends QualifyingAnswers {
   full_name: string;
   phone: string;
   email?: string | null;
@@ -60,7 +61,8 @@ function payloadFor(lead: ForwardableLead) {
     name: lead.full_name,
     phone: lead.phone,
     email: lead.email || undefined,
-    notes: [lead.topic && `נושא: ${lead.topic}`, form && `טופס: ${form}`].filter(Boolean).join("\n") || undefined,
+    notes: leadNotes(lead),
+    ...qualifyingFields(lead),
     marketing_consent: lead.marketing_consent === true,
     utm_source: params.utm_source,
     utm_medium: params.utm_medium,
