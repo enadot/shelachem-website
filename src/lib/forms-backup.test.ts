@@ -59,8 +59,25 @@ describe("shelachemBackupPayload", () => {
     assert.equal(payload.fbclid, "f-1");
     assert.equal(payload.referrer, "https://www.google.com/");
     assert.equal(payload.notes, "נושא: ביטוח לאומי · מחלה כרונית\nטופס: home-quiz");
+    assert.equal("bituach_leumi_stage" in payload, false);
+    assert.equal("claim_type" in payload, false);
     assert.equal("bl_ok" in payload, false);
     assert.equal("bl_error" in payload, false);
+  });
+
+  it("copies qualifying answers into named fields and Hebrew notes", () => {
+    const payload = shelachemBackupPayload(
+      { ...lead, bituach_leumi_stage: "נדחיתי ורוצה לערער", claim_type: "ניידות" },
+      { event: "lead_backup", status: "received" },
+    );
+    assert.equal(payload.bituach_leumi_stage, "נדחיתי ורוצה לערער");
+    assert.equal(payload.claim_type, "ניידות");
+    assert.equal(payload.utm_source, "google");
+    assert.equal(payload.gclid, "g-1");
+    assert.equal(
+      payload.notes,
+      "נושא: ביטוח לאומי · מחלה כרונית\nטופס: home-quiz\nאיפה אתם עומדים מול ביטוח לאומי: נדחיתי ורוצה לערער\nסוג התביעה: ניידות",
+    );
   });
 
   it("marks a Baram failure and strips webhook URLs from the error", () => {

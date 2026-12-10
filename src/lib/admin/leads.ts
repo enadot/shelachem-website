@@ -1,4 +1,10 @@
 import type { BaramFeedback, BaramLead, BaramSetup, LeadSearch } from "@/lib/baram-api";
+import {
+  BITUACH_LEUMI_STAGE_FIELD,
+  BITUACH_LEUMI_STAGE_LABEL,
+  CLAIM_TYPE_FIELD,
+  CLAIM_TYPE_LABEL,
+} from "@/lib/lead-qualifying";
 
 /** הלידים בלוח מגיעים מ-BARAM Leads (src/lib/baram-api.ts); כאן רק עזרי תצוגה וסינון. */
 
@@ -43,9 +49,17 @@ function noteLine(lead: BaramLead, label: string) {
   const line = lead.notes?.split("\n").find((l) => l.startsWith(`${label}:`));
   return line ? line.slice(label.length + 1).trim() : null;
 }
+function fieldText(lead: BaramLead, key: string) {
+  const value = lead.fields?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
 export const topicOf = (lead: BaramLead) =>
-  noteLine(lead, "נושא") ?? (typeof lead.fields?.topic === "string" ? lead.fields.topic : null);
+  noteLine(lead, "נושא") ?? fieldText(lead, "topic");
 export const formOf = (lead: BaramLead) => noteLine(lead, "טופס");
+export const bituachLeumiStageOf = (lead: BaramLead) =>
+  noteLine(lead, BITUACH_LEUMI_STAGE_LABEL) ?? fieldText(lead, BITUACH_LEUMI_STAGE_FIELD);
+export const claimTypeOf = (lead: BaramLead) =>
+  noteLine(lead, CLAIM_TYPE_LABEL) ?? fieldText(lead, CLAIM_TYPE_FIELD);
 
 /** מקור קריא: utm_source · medium · campaign / Google Ads / Meta / referrer. */
 export function sourceOf(lead: BaramLead) {

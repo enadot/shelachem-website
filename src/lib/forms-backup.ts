@@ -1,5 +1,6 @@
 import "server-only";
 import { site } from "@/lib/config";
+import { leadNotes, qualifyingFields, type QualifyingAnswers } from "@/lib/lead-qualifying";
 
 /**
  * עותק גיבוי ל-Make, נפרד מ-Baram Leads ומהגיבוי ב-Neon.
@@ -38,9 +39,12 @@ export type FormsBackupPayload = {
   bl_ok?: boolean;
   bl_error?: string;
   notes?: string;
+  /** שמות זהים לשדות שנשלחים ל-BARAM. */
+  bituach_leumi_stage?: string;
+  claim_type?: string;
 };
 
-type BackupLead = {
+type BackupLead = QualifyingAnswers & {
   full_name: string;
   phone: string;
   email?: string | null;
@@ -75,7 +79,7 @@ export function shelachemBackupPayload(lead: BackupLead, extra: FormsBackupExtra
   const touch = attr.last ?? attr.first;
   const params = touch?.params ?? {};
   const form = lead.source_page?.split("|")[0];
-  const notes = [lead.topic && `נושא: ${lead.topic}`, form && `טופס: ${form}`].filter(Boolean).join("\n");
+  const notes = leadNotes(lead);
   const blError = extra.bl_error ? redactUrls(extra.bl_error) : "";
   return {
     client: "שלכם",
@@ -101,6 +105,7 @@ export function shelachemBackupPayload(lead: BackupLead, extra: FormsBackupExtra
     ...(extra.bl_ok !== undefined ? { bl_ok: extra.bl_ok } : {}),
     ...(blError ? { bl_error: blError } : {}),
     ...(notes ? { notes } : {}),
+    ...qualifyingFields(lead),
   };
 }
 

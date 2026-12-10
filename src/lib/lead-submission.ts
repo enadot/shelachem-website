@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { site } from "@/lib/config";
+import {
+  bituachLeumiStageSchema,
+  claimTypeSchema,
+  type BituachLeumiStage,
+  type ClaimType,
+} from "@/lib/lead-qualifying";
 
 /**
  * קבלת ליד מ-/api/leads.
@@ -22,6 +28,8 @@ export interface SubmittedLead {
   source_page?: string;
   marketing_consent: boolean;
   attribution?: Record<string, unknown>;
+  bituach_leumi_stage: BituachLeumiStage;
+  claim_type: ClaimType;
 }
 
 export type LeadBodyMode = "json" | "form";
@@ -37,6 +45,8 @@ const leadSchema = z.object({
   email: z.union([z.string().trim().email("כתובת דוא״ל לא תקינה"), z.literal("")]).optional(),
   topic: z.string().trim().max(200).optional(),
   source_page: z.string().trim().max(200).optional(),
+  bituach_leumi_stage: bituachLeumiStageSchema,
+  claim_type: claimTypeSchema,
   marketing_consent: z.boolean().optional(),
   attribution: z
     .record(z.string(), z.unknown())

@@ -9,6 +9,14 @@ import { cn } from "@/lib/utils";
 import { newEventId, trackEvent, trackLeadConversion } from "@/lib/analytics";
 import { getAttribution, utmSummary } from "@/lib/attribution";
 import { leadResponseAccepted, runLeadTracking, SUBMIT_TIMEOUT_MS } from "@/lib/lead-client";
+import {
+  BITUACH_LEUMI_STAGES,
+  BITUACH_LEUMI_STAGE_QUESTION,
+  CLAIM_TYPES,
+  CLAIM_TYPE_LABEL,
+  bituachLeumiStageField,
+  claimTypeField,
+} from "@/lib/lead-qualifying";
 import { Button } from "@/components/ui/button";
 import { Check, Lock } from "lucide-react";
 import { CheckCircle, ChevronForward } from "@/components/shared/icons";
@@ -26,6 +34,8 @@ const schema = z.object({
     .transform(normalizePhone)
     .refine((v) => /^0\d{8,9}$/.test(v), "נא להזין טלפון ישראלי תקין, לדוגמה: 054-1234567"),
   email: z.union([z.string().trim().email("כתובת דוא״ל לא תקינה"), z.literal("")]),
+  bituach_leumi_stage: bituachLeumiStageField,
+  claim_type: claimTypeField,
   topic: z.string().optional(),
   data_consent: z.boolean().refine((v) => v, "יש לאשר את שמירת הפרטים"),
   marketing_consent: z.boolean(),
@@ -54,8 +64,9 @@ export interface LeadFormProps {
   /** Show the two consent checkboxes (hero form). Default true for data consent only. */
   withMarketingConsent?: boolean;
   /**
-   * "hero" — name+phone row, email+submit row.
-   * "inline" — v3 hero card: on desktop name/phone/email/submit in one row, consents below.
+   * "stacked" — כל שדה בשורה משלו.
+   * "hero" / "inline" — שם, טלפון ומייל בשורה אחת מהמסך הצר ומעלה.
+   * שאלות הסינון, האישור וכפתור השליחה באים תמיד אחרי פרטי הקשר.
    */
   layout?: "stacked" | "hero" | "inline";
   className?: string;
@@ -97,6 +108,8 @@ export function LeadForm({
       full_name: "",
       phone: "",
       email: "",
+      bituach_leumi_stage: "",
+      claim_type: "",
       topic: presetTopic ?? "",
       data_consent: false,
       marketing_consent: false,
@@ -105,7 +118,6 @@ export function LeadForm({
   });
 
   const dark = variant === "dark";
-  const rowSubmit = layout === "hero" || layout === "inline";
 
   const inputClass = cn(
     dark && "border-transparent bg-white focus:border-gold",
@@ -134,6 +146,8 @@ export function LeadForm({
           full_name: values.full_name,
           phone: values.phone,
           email: values.email,
+          bituach_leumi_stage: values.bituach_leumi_stage,
+          claim_type: values.claim_type,
           topic: values.topic || undefined,
           source_page: source,
           data_consent: values.data_consent,
@@ -196,6 +210,10 @@ export function LeadForm({
   const fieldLabelClass = cn(
     "mb-1 block text-[13px] font-bold",
     dark ? "text-white/90" : "text-ink-secondary",
+  );
+  const selectClass = cn(
+    "min-h-[50px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-hairline bg-field px-4 py-3 text-[17px] text-ink transition-colors focus:border-brand focus:bg-white focus:outline-none aria-invalid:border-danger",
+    inputClass,
   );
   const id = (name: string) => `${sourcePage}-${name}`;
 
@@ -274,7 +292,7 @@ export function LeadForm({
       variant={dark ? "accent" : "brand"}
       size="lg"
       disabled={status === "sending"}
-      className={rowSubmit ? "w-full sm:w-auto" : "w-full"}
+      className="w-full"
     >
       {status === "sending" ? (
         "שולחים…"
@@ -301,32 +319,11 @@ export function LeadForm({
       }}
       className={cn("flex flex-col gap-3", className)}
     >
-      {layout === "hero" ? (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {nameField}
-            {phoneField}
-          </div>
-          {withEmail ? (
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-              {emailField}
-              {submitButton}
-            </div>
-          ) : (
-            submitButton
-          )}
-        </>
-      ) : layout === "inline" ? (
-        <div
-          className={cn(
-            "grid gap-3 md:items-end",
-            withEmail ? "md:grid-cols-[1fr_1fr_1fr_auto]" : "md:grid-cols-[1fr_1fr_auto]",
-          )}
-        >
+      {layout === "hero" || layout === "inline" ? (
+        <div className={cn("grid gap-3", withEmail ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
           {nameField}
           {phoneField}
           {withEmail && emailField}
-          {submitButton}
         </div>
       ) : (
         <>
@@ -335,6 +332,30 @@ export function LeadForm({
           {withEmail && emailField}
         </>
       )}
+      <div className="grid gap-3">
+        <ChoiceField
+          id={id("bituach_leumi_stage")}
+          label={BITUACH_LEUMI_STAGE_QUESTION}
+          error={errors.bituach_leumi_stage?.message}
+          errorId={errorId("bituach_leumi_stage")}
+          className={selectClass}
+          labelClass={fieldLabelClass}
+          errorClass={errorClass}
+          options={BITUACH_LEUMI_STAGES}
+          {...register("bituach_leumi_stage")}
+        />
+        <ChoiceField
+          id={id("claim_type")}
+          label={CLAIM_TYPE_LABEL}
+          error={errors.claim_type?.message}
+          errorId={errorId("claim_type")}
+          className={selectClass}
+          labelClass={fieldLabelClass}
+          errorClass={errorClass}
+          options={CLAIM_TYPES}
+          {...register("claim_type")}
+        />
+      </div>
       {presetTopic && (
         <p
           className={cn(
@@ -350,14 +371,7 @@ export function LeadForm({
           <Label htmlFor={id("topic")} className={fieldLabelClass}>
             {topicLabel}
           </Label>
-          <select
-            {...register("topic")}
-            id={id("topic")}
-            className={cn(
-              "min-h-[50px] w-full rounded-[10px] border-[1.5px] border-hairline bg-field px-4 py-3 text-[17px] text-ink",
-              inputClass,
-            )}
-          >
+          <select {...register("topic")} id={id("topic")} className={selectClass}>
             <option value="">{topicLabel}</option>
             {topicOptions.map((o) => (
               <option key={o} value={o}>
@@ -425,7 +439,7 @@ export function LeadForm({
         </Label>
       )}
 
-      {!rowSubmit && submitButton}
+      {submitButton}
       {status === "error" && (
         <p className={cn("m-0 text-center text-[13px]", dark ? "text-red-200" : "text-danger")} role="alert">
           משהו השתבש בשליחה. נסו שוב או התקשרו אלינו:{" "}
@@ -448,6 +462,56 @@ export function LeadForm({
         הפרטים שלכם נשמרים בדיסקרטיות מלאה · שכר טרחה בהצלחה בלבד
       </div>
     </form>
+  );
+}
+
+/** רשימה נפתחת אמיתית — נשלחת גם בלי JS, ואותו עיצוב כמו שדה הנושא. */
+function ChoiceField({
+  id: fieldId,
+  label,
+  error,
+  errorId,
+  labelClass,
+  errorClass,
+  options,
+  className,
+  ...props
+}: {
+  id: string;
+  label: string;
+  error?: string;
+  errorId: string;
+  labelClass?: string;
+  errorClass?: string;
+  options: readonly string[];
+} & ComponentProps<"select">) {
+  return (
+    <div>
+      <Label htmlFor={fieldId} className={labelClass}>
+        {label} *
+      </Label>
+      <select
+        {...props}
+        id={fieldId}
+        required
+        autoComplete="off"
+        className={className}
+        aria-invalid={Boolean(error) || undefined}
+        aria-describedby={error ? errorId : undefined}
+      >
+        <option value="">בחרו</option>
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+      {error && (
+        <p id={errorId} role="alert" className={errorClass}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
