@@ -18,6 +18,18 @@ const MARK = { x: 273.644, y: 24.8374, w: 87.809, h: 78.597 };
 const DROP_BOX = { x: 273.644, y: 25.0254, w: 48.887, h: 59.136 };
 const CLIP_ID = "heart-photo-drop";
 
+/**
+ * הצילום של קצבת ילד נכה חייב להישאר בכתובת קבועה. `next/image` מגיש דרך
+ * `/_next/image`, וגם `unoptimized` מוסיף `?dpl=` ב-Vercel — והפרמטר משתנה
+ * בכל פריסה. מסנני אינטרנט כשר (אתרוג / נטפרי) חוסמים את זה, כי אי אפשר
+ * להכניס כתובת משתנה לרשימת ההיתרים. `<img>` רגיל מבקש את הקובץ מ-public כמו שהוא.
+ */
+const STABLE_DISABLED_CHILD_PHOTO = "/images/photos/disabled-child.webp";
+
+function isStableDisabledChildPhoto(src: string) {
+  return src.split(/[?#]/)[0] === STABLE_DISABLED_CHILD_PHOTO;
+}
+
 export function HeartPhoto({
   src,
   alt,
@@ -52,15 +64,29 @@ export function HeartPhoto({
           clipPath: `url(#${CLIP_ID})`,
         }}
       >
-        <CmsImage
-          src={src}
-          alt={alt}
-          fill
-          priority={priority}
-          sizes="(max-width:768px) 60vw, 300px"
-          className="object-cover"
-          style={{ objectPosition: position }}
-        />
+        {isStableDisabledChildPhoto(src) ? (
+          // next/image אסור כאן: גם unoptimized מוסיף ?dpl= והכתובת מפסיקה להיות יציבה.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={STABLE_DISABLED_CHILD_PHOTO}
+            alt={alt}
+            className="absolute inset-0 size-full object-cover"
+            style={{ objectPosition: position }}
+            decoding="async"
+            fetchPriority={priority ? "high" : undefined}
+            loading={priority ? "eager" : "lazy"}
+          />
+        ) : (
+          <CmsImage
+            src={src}
+            alt={alt}
+            fill
+            priority={priority}
+            sizes="(max-width:768px) 60vw, 300px"
+            className="object-cover"
+            style={{ objectPosition: position }}
+          />
+        )}
       </div>
       <svg
         viewBox={`${MARK.x} ${MARK.y} ${MARK.w} ${MARK.h}`}
